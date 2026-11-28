@@ -20,7 +20,7 @@ jobs:
           npm ci
           npm run test
 
-    backend_tests:
+  backend_tests:
     runs-on: ubuntu-22.04
     services:
       postgres:
