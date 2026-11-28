@@ -3,18 +3,30 @@ version: '3'
 volumes:
   pg_data:
   static:
+  media:
 
 services:
   db:
-    image: postgres:13
+    image: postgres:13 #Возьми готовый образ из реестра, а не из локалки 
+    env_file: .env
     volumes:
       - pg_data:/var/lib/postgresql/data
   backend:
     build: ./backend/
     env_file: .env
+    command: >
+      sh -c "python manage.py migrate --noinput && 
+             python manage.py collectstatic --noinput &&
+             cp -r /app/collected_static/. /backend_static/static/ &&
+             gunicorn --bind 0.0.0.0:8000 kittygram_backend.wsgi"
+    volumes:
+      - static:/backend_static
+      - media:/app/media
+    depends_on:
+      - db # сначала бд запускаем потом бэк енд 
   frontend:
     env_file: .env
-    build: ./frontend/
+    build: ./frontend/ # докер идёт в папку фронта и ищет DockerFile
     command: cp -r /app/build/. /static/
     volumes:
       - static:/static
@@ -22,6 +34,9 @@ services:
     build: ./nginx/
     env_file: .env
     ports:
-      - 9000:80
+      - 9000:80 # всё, что придёт на порт 9000 моего компьютера, перенаправь на порт 80 внутри контейнера
     volumes:
       - static:/static
+      - media:/media
+    depends_on:
+      - backend
